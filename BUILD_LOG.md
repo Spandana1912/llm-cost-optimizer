@@ -22,7 +22,7 @@ Hours worked: 3
 
 ## Day 2 — 2026-12-22
 
-**Hours worked:** [Enter your actual hours]
+**Hours worked:** [7h]
 
 ### Shipped today
 - Configured the GitHub Actions CI pipeline to automatically run checks on pushes to the `main` branch.
