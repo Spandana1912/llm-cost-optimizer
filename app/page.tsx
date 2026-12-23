@@ -380,7 +380,7 @@ export default function Home() {
         <AIIntake onApply={applyAIWorkloads} />
       </section>
 
-      <section className="dashboard-grid" id="calculator">
+      <section className="dashboard-grid"  id="calculator">
         <div className="main-column">
           <div className="section-heading">
             <div>
