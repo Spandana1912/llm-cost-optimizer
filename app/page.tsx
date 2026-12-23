@@ -10,6 +10,8 @@ import {
 } from "react";
 import { models } from "@/lib/models";
 import { monthlyModelCost } from "@/lib/engine";
+import AIIntake from "@/components/AIIntake";
+import type { IntakeResponse } from "@/lib/intake-schema";
 
 type Workload = {
   id: number;
@@ -117,21 +119,19 @@ function calculate(
             }
           : undefined,
 
-      downgrade:
-        enabled.downgrade && workload.downgradeShare > 0
-          ? {
-              downgradeShare: workload.downgradeShare / 100,
-              modelId: workload.downgradeModelId,
-            }
-          : undefined,
+      downgrade: enabled.downgrade && workload.downgradeShare > 0
+        ? {
+            downgradeShare: workload.downgradeShare / 100,
+            modelId: workload.downgradeModelId,
+          }
+        : undefined,
 
-      routing:
-        enabled.routing && workload.routeShare > 0
-          ? {
-              routeShare: workload.routeShare / 100,
-              modelId: workload.routeModelId,
-            }
-          : undefined,
+      routing: enabled.routing && workload.routeShare > 0
+        ? {
+            routeShare: workload.routeShare / 100,
+            modelId: workload.routeModelId,
+          }
+        : undefined,
 
       discount: enabled.discount
         ? { discountRate: 0.2 }
@@ -188,6 +188,30 @@ export default function Home() {
         ? current.filter((w) => w.id !== id)
         : current
     );
+  };
+
+  // Convert Gemini's validated response into the dashboard's
+  // existing Workload format.
+  const applyAIWorkloads = (data: IntakeResponse) => {
+    const importedWorkloads: Workload[] = data.workloads.map(
+      (item, index) => ({
+        id: index + 1,
+        modelId: item.modelId,
+        requests: item.requests,
+        inputTokens: item.inputTokens,
+        outputTokens: item.outputTokens,
+        task: item.task,
+        quality: item.quality,
+        repeatedPrefixShare: item.repeatedPrefixShare,
+        batchShare: item.batchShare,
+        downgradeShare: item.downgradeShare,
+        downgradeModelId: item.downgradeModelId,
+        routeShare: item.routeShare,
+        routeModelId: item.routeModelId,
+      })
+    );
+
+    setWorkloads(importedWorkloads);
   };
 
   const results = useMemo(() => {
@@ -351,7 +375,12 @@ export default function Home() {
         </p>
       </section>
 
-      <section className="dashboard-grid">
+      {/* Gemini AI workload intake */}
+      <section className="ai-intake-section">
+        <AIIntake onApply={applyAIWorkloads} />
+      </section>
+
+      <section className="dashboard-grid" id="calculator">
         <div className="main-column">
           <div className="section-heading">
             <div>
