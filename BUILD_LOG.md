@@ -34,3 +34,73 @@ Hours worked: 7
 **Stuck:** No outstanding Day 3 blockers.
 
 **Tomorrow:** Implement database persistence, email capture, workload sharing, accessibility improvements, business documentation and final deployment checks.
+
+
+## Day 4 – December 24, 2026
+
+**Focus:** Shareable reports, lead capture, model comparison, documentation, and production readiness.
+
+### Work Completed
+
+**1. Shareable Reports**
+- Created a Supabase `reports` table to persist optimization results.
+- Implemented the reports API to save workload details, model information, baseline cost, optimized cost, and savings.
+- Implemented public report pages at `/r/[id]`.
+- Added Open Graph image generation and metadata for social sharing.
+- Verified report creation and retrieval using Supabase.
+
+**2. Lead Capture and Email Integration**
+- Created a Supabase `leads` table with email, company, role, monthly spend band, and associated report ID.
+- Implemented the lead capture API with Zod validation and rate limiting.
+- Integrated Resend for report-related email delivery.
+- Added a lead capture form to the public report page.
+- Verified successful lead submission and database persistence.
+- Tested email delivery using the registered Resend account email. Sending to other recipients requires domain verification.
+
+**3. Model Comparison**
+- Implemented a model comparison component that identifies the three lowest-cost alternatives for a workload.
+- Added estimated savings comparisons against the currently selected model.
+- Displayed the comparison below the Optimization Impact chart.
+- Included limitations explaining that quality differences, caching, batching, routing, and negotiated rates are not included in the comparison.
+
+**4. Documentation**
+Created or completed the following project documentation:
+- `MODEL_TIERS.md` – Model categories, pricing structure, and provider sources.
+- `GTM.md` – Go-to-market strategy and target audience.
+- `UNIT_ECONOMICS.md` – Cost structure, revenue assumptions, and scalability.
+- `METRICS.md` – Product metrics and measurement strategy.
+- `LANDING_COPY.md` – Product positioning and landing page content.
+- `ARCHITECTURE.md` – System architecture, data flow, technology stack, and scalability considerations.
+- `TESTS.md` – Testing strategy and verification process.
+- `RETRO.md` – Project retrospective, technical learnings, and AI-use disclosure.
+
+`CUSTOMER_CONVERSATIONS.md` and `README.md` are also present in the repository.
+
+### Testing and Deployment
+- Verified report creation and retrieval through Supabase.
+- Verified lead capture and database insertion.
+- Successfully tested Resend delivery to the permitted test recipient.
+- Verified the production report page and lead capture form.
+- Resolved CI lint issues and confirmed the latest GitHub Actions workflow passed.
+- Successfully deployed the report and lead capture functionality to Vercel.
+
+### Important Implementation Notes
+- API rate limiting currently uses in-memory counters and needs a shared production-grade implementation for distributed serverless instances.
+- Resend's onboarding sender restricts delivery to the registered account email until a domain is verified.
+- High-concurrency performance has not yet been formally load-tested.
+
+### Commits
+- `164ad5f` – `feat: add lead capture form and report email`
+- `b571b4b` – Latest verified CI-passing model comparison update.
+
+### Remaining Work
+- Capture at least three application screenshots.
+- Run Lighthouse mobile audits and record the scores.
+- Record a 2–3 minute product demonstration.
+- Review README setup instructions, screenshots, demo link, environment variables, and deployment URL.
+- Complete final repository and submission checks.
+
+### Time Spent
+**Actual hours worked: 6** 
+
+**Day 4 Outcome:** Implemented report sharing, lead capture, email integration, and model comparison; completed the core project documentation and verified the production deployment.
