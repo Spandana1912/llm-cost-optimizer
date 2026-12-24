@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import LeadCaptureForm from "./LeadCaptureForm";
 
 export const instant = false;
 
@@ -201,6 +202,8 @@ export default async function SharedReportPage({ params }: PageProps) {
             })}
           </div>
         </section>
+
+        <LeadCaptureForm reportId={report.id} />
 
         <footer className="mt-10 border-t border-slate-800 pt-6 text-center text-sm text-slate-500">
           Generated with Meterline · LLM Cost Optimization
