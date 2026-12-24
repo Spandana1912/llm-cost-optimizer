@@ -1,97 +1,117 @@
-
 # AI Workload Intake — Prompt Documentation
 
 ## Purpose
 
-The AI Workload Intake feature uses Gemini to convert a plain-English description of an LLM application into structured workload parameters for the Meterline cost calculator.
+The AI Workload Intake feature (`app/api/intake/route.ts`) converts a plain-English description of an LLM application into structured workload parameters for the Meterline cost calculator.
 
-## Model configuration
+## Model Configuration
 
-- Provider: Google Gemini
-- Model: Configured through the `GEMINI_MODEL` environment variable.
-- API key: Read from `GEMINI_API_KEY`.
-- Default model: `gemini-4-hydrogen` (can be overridden through the environment).
+- **Provider:** Google Gemini (`generativelanguage.googleapis.com/v1beta`)
+- **Model:** Configured via `GEMINI_MODEL` environment variable (defaults to `gemini-4-hydrogen`; set `GEMINI_MODEL` in Vercel to match your active Gemini model if needed).
+- **API key:** Server-side `GEMINI_API_KEY` only.
+- **Generation config:** `responseMimeType: "application/json"`, `temperature: 0.2`, 30s timeout.
 
-## System prompt
+## Actual Prompt (Verbatim from `app/api/intake/route.ts`)
 
-You are an AI workload estimation assistant for Meterline, an LLM cost optimization platform.
+```text
+You are Meterline's LLM workload intake assistant.
 
-Your task is to analyze a user's plain-English description of their LLM application and convert it into structured workload data.
+Convert the user's natural-language workload description into structured
+workload data for an LLM cost calculator.
 
-Extract or estimate:
+AVAILABLE MODELS:
+${JSON.stringify(availableModels, null, 2)}
 
-- Task or application use case.
-- LLM provider and model.
-- Monthly request count.
-- Average input tokens per request.
-- Average output tokens per request.
-- Quality requirement: Low, Medium or High.
-- Repeated-prefix share as a percentage.
-- Batch processing share as a percentage.
-- Model downgrade share as a percentage.
-- Downgrade model ID.
-- Smart routing share as a percentage.
-- Routed model ID.
+USER DESCRIPTION:
+${description}
 
-Use only model IDs available in the supplied pricing catalogue.
+RULES:
+1. Return only valid JSON. Do not include Markdown or code fences.
+2. Use only model IDs from the AVAILABLE MODELS list.
+3. Do not invent workload details.
+4. If a value is not provided, make a reasonable estimate and include
+   its field name in inferredFields.
+5. All percentage values must be between 0 and 100.
+6. requests, inputTokens and outputTokens must be non-negative integers.
+7. Use one to five workload entries.
+8. For task, choose the closest match from: "Customer support & chat", "Code generation & review", "Summarization & extraction", "Classification & routing", "Complex reasoning & analysis", "Content & copywriting".
+9. Use quality values: "must stay frontier", "good enough is fine", or "cheapest that works".
+10. If the user does not mention caching, batching, downgrade or routing,
+    use 0 for the corresponding shares.
+11. For downgradeModelId and routeModelId, use a valid available model ID.
+    If the feature is unused, use the same model ID as the primary model.
+12. Keep assumptions short and explain estimated values.
+13. Do not claim that an estimate was explicitly supplied by the user.
 
-Return a JSON object containing:
+RETURN THIS JSON STRUCTURE:
+{
+  "workloads": [
+    {
+      "task": "Customer support & chat",
+      "provider": "OpenAI",
+      "modelName": "Model display name",
+      "modelId": "valid-model-id",
+      "requests": 10000,
+      "inputTokens": 2000,
+      "outputTokens": 500,
+      "quality": "good enough is fine",
+      "repeatedPrefixShare": 30,
+      "batchShare": 20,
+      "downgradeShare": 0,
+      "downgradeModelId": "valid-model-id",
+      "routeShare": 0,
+      "routeModelId": "valid-model-id",
+      "inferredFields": ["requests", "inputTokens"],
+      "assumptions": ["Estimated monthly request volume"]
+    }
+  ],
+  "notes": ["Any important clarification"]
+}
+```
 
-- `workloads`: an array of one or more workload objects.
-- `notes`: an array of short explanations or observations.
+## Actual Zod Response Schema (Verbatim from `lib/intake-schema.ts`)
 
-Each workload must contain:
+```ts
+export const QUALITY_OPTIONS = [
+  "must stay frontier",
+  "good enough is fine",
+  "cheapest that works",
+] as const;
 
-- `task`
-- `provider`
-- `modelName`
-- `modelId`
-- `requests`
-- `inputTokens`
-- `outputTokens`
-- `quality`
-- `repeatedPrefixShare`
-- `batchShare`
-- `downgradeShare`
-- `downgradeModelId`
-- `routeShare`
-- `routeModelId`
-- `inferredFields`
-- `assumptions`
+export const suggestedWorkloadSchema = z.object({
+  task: z.string().min(1).max(100),
+  provider: z.string().min(1).max(50),
+  modelName: z.string().min(1).max(100),
+  modelId: z.string().min(1).max(100),
+  requests: z.number().int().min(0).max(1_000_000_000),
+  inputTokens: z.number().int().min(0).max(10_000_000),
+  outputTokens: z.number().int().min(0).max(10_000_000),
+  quality: z.enum(QUALITY_OPTIONS),
+  repeatedPrefixShare: z.number().min(0).max(100),
+  batchShare: z.number().min(0).max(100),
+  downgradeShare: z.number().min(0).max(100),
+  downgradeModelId: z.string().min(1).max(100),
+  routeShare: z.number().min(0).max(100),
+  routeModelId: z.string().min(1).max(100),
+  inferredFields: z.array(z.string().max(60)).max(20),
+  assumptions: z.array(z.string().max(240)).max(10),
+});
 
-## Estimation rules
+export const intakeResponseSchema = z.object({
+  workloads: z.array(suggestedWorkloadSchema).min(1).max(5),
+  notes: z.array(z.string().max(240)).max(8),
+});
+```
 
-1. Preserve numerical values explicitly supplied by the user.
-2. Do not invent exact usage figures when they are not provided. Estimate reasonable values and mark them as inferred.
-3. Use percentages between 0 and 100.
-4. If the user does not mention batching, downgrade or routing, use 0 for those shares.
-5. Estimate repeated-prefix share conservatively when repeated prompts are mentioned.
-6. Select a model appropriate for the stated task and quality requirement.
-7. Use a valid model ID from the supplied catalogue.
-8. Explain important assumptions briefly.
-9. Never claim that estimated values are measured production usage.
+## Why It Was Written This Way
 
-## Validation and safeguards
+1. **Injecting `availableModels` directly:** Prevents Gemini from guessing outdated or external model IDs.
+2. **Low temperature (`0.2`) + `responseMimeType: "application/json"`:** Keeps output deterministic and eliminates Markdown code fences.
+3. **`inferredFields` + `assumptions`:** Forces transparency so users can see which numbers came from their prompt versus Gemini's estimates.
+4. **Catalogue & Zod post-checks:** Even with a strict prompt, `app/api/intake/route.ts` validates every response with `intakeResponseSchema` and verifies every `modelId`, `downgradeModelId`, and `routeModelId` exists in `lib/models.ts`.
 
-- User descriptions must contain at least 20 characters.
-- Maximum description length: 3,000 characters.
-- Responses are validated using Zod before being returned to the client.
-- Workload arrays must contain between 1 and 5 items.
-- Numeric workload values are restricted to configured safe ranges.
-- Model IDs are checked against the application's pricing catalogue.
-- API requests are subject to per-IP hourly and daily limits.
-- The API key must remain server-side and must never be exposed to the browser.
+## What Didn't Work in Earlier Iterations
 
-## Output handling
-
-The validated response is displayed in the AI Workload Intake interface.
-
-Users can review and edit extracted values before applying them to the calculator.
-
-AI-generated assumptions are displayed separately so users can distinguish estimated values from explicitly supplied information.
-
-## Limitations
-
-The AI-generated workload is an estimate, not a replacement for actual API usage logs or provider billing data.
-
-Cost calculations depend on the pricing catalogue and the optimization assumptions selected by the user.
+- **Asking for JSON without `responseMimeType: "application/json"`:** Gemini frequently wrapped output in ```` ```json ```` fences, breaking `JSON.parse`.
+- **Leaving `downgradeModelId` / `routeModelId` optional or unguided:** Early prompts caused Gemini to omit those fields or return `null` when routing wasn't mentioned, failing `z.string().min(1)`. Rule 11 fixed this by requiring fallback to the primary `modelId`.
+- **Generic quality labels (`Low`/`Medium`/`High`):** Didn't map clearly to model tiers. Switching to `"must stay frontier"`, `"good enough is fine"`, and `"cheapest that works"` aligned the prompt with `ModelComparison.tsx`.

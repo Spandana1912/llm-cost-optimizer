@@ -1,100 +1,65 @@
-# TESTS.md
-
-# Meterline – Testing Documentation
+# Testing Documentation — Meterline
 
 ## 1. Overview
 
-Meterline uses automated tests and build checks to validate its pricing calculations, optimization logic, input validation, and application reliability.
+Meterline uses Vitest for automated unit and schema validation tests, alongside ESLint, TypeScript (`tsc --noEmit`), and Next.js production builds in CI. Every test in the suite is listed below by file.
 
-The testing process combines unit tests, API validation checks, static analysis, and production build verification.
+## 2. Commands to Run Tests and Checks
 
-## 2. Testing Tools
-
-| Tool | Purpose |
-|---|---|
-| Vitest | Unit and automated tests |
-| Zod | Runtime validation of API inputs and outputs |
-| ESLint | Code quality and lint checks |
-| TypeScript | Static type checking |
-| Next.js Build | Production build verification |
-| GitHub Actions | Automated CI checks on repository updates |
-
-## 3. Test Coverage
-
-### Optimization Engine
-
-The engine tests validate the core cost calculation and optimization functionality, including:
-
-- Monthly cost calculations based on request volume and token usage.
-- Input and output token pricing.
-- Cost comparisons between models.
-- Optimization savings and percentage calculations.
-- Workload-based cost calculations.
-- Handling of different model pricing configurations.
-
-### Input Validation and AI Intake
-
-Validation tests cover the request and response schemas used by the AI intake workflow.
-
-They help ensure that:
-- Required fields are present.
-- Invalid input is rejected.
-- Input length restrictions are enforced.
-- Model identifiers are validated against supported models.
-- Invalid AI-generated responses do not enter the application workflow.
-
-### API and Integration Checks
-
-The application also uses manual integration checks for:
-
-- Saving reports to Supabase.
-- Retrieving reports through their public IDs.
-- Submitting lead information.
-- Associating leads with existing reports.
-- Sending report emails through Resend.
-- Handling invalid requests and unsuccessful email delivery.
-
-## 4. Commands to Run Tests
-
-Run the following commands from the project root:
+Run from the project root:
 
 ```bash
-npm test
-npm run lint
-npx tsc --noEmit
-npm run build
+npm test            # Runs all 26 Vitest unit & schema tests
+npm run lint        # Runs ESLint across the repository
+npx tsc --noEmit    # Runs strict TypeScript type checking
+npm run build       # Verifies production Next.js build
 ```
 
-Each command validates a different part of the application. Automated tests validate application logic, linting checks code quality, TypeScript checks type safety, and the production build verifies that the application can be compiled for deployment.
+GitHub Actions (`.github/workflows/ci.yml`) runs `npm ci`, `npm run lint`, `npx tsc --noEmit`, and `npm test` on every push to `main`.
 
-## 5. Continuous Integration
+## 3. Test Inventory by File
 
-GitHub Actions runs the configured CI workflow whenever changes are pushed to the repository.
+### `lib/engine.test.ts` (20 tests)
 
-The workflow checks the application through the configured automated quality and build steps. A successful CI run provides an additional verification layer before deployment.
+Tests `monthlyCost` in `lib/engine.ts`:
 
-## 6. Manual End-to-End Verification
+1. Calculates monthly cost without optimizations (`1000` reqs, `1000/1000` tokens, `$10/$30` = `$40`).
+2. Calculates cost with prompt caching (`repeatedPrefixShare: 0.5`).
+3. Does not double-count cached input tokens when `repeatedPrefixShare` is `1`.
+4. Keeps original cost when `repeatedPrefixShare` is `0`.
+5. Rejects an invalid cache share (`> 1`).
+6. Applies batch discount to the eligible request share (`batchShare: 0.4`, `batchDiscount: 0.5`).
+7. Keeps original cost when `batchShare` is `0`.
+8. Rejects an invalid batch discount (`> 1`).
+9. Calculates cost with model downgrade (`downgradeShare: 0.5`).
+10. Calculates cost when 100% of requests use the cheaper downgrade model.
+11. Keeps original cost when `downgradeShare` is `0`.
+12. Rejects an invalid downgrade share (`> 1`).
+13. Calculates cost with smart model routing (`routeShare: 0.5`).
+14. Calculates cost when 100% of requests are routed to the cheaper model.
+15. Rejects an invalid route share (`> 1`).
+16. Prevents routing and downgrade shares from overlapping (`0.5 + 0.5` capped cleanly).
+17. Applies a 20% overall discount (`discountRate: 0.2`).
+18. Keeps original cost when `discountRate` is `0`.
+19. Rejects an invalid discount rate (`> 1`).
+20. Combines batch discount and overall 20% discount without losing either.
 
-The following user flows are manually checked:
+### `lib/intake-schema.test.ts` (6 tests)
 
-1. Open the Meterline application.
-2. Enter workload and token usage details.
-3. Generate an optimization result.
-4. Review the estimated baseline cost and optimized cost.
-5. Compare the three lowest-cost model alternatives.
-6. Generate and save a shareable report.
-7. Open the public report URL.
-8. Submit the lead capture form.
-9. Verify that the lead is stored in Supabase.
-10. Verify report email delivery to the permitted test recipient.
+Tests `intakeRequestSchema` and `intakeResponseSchema` in `lib/intake-schema.ts`:
 
-## 7. Known Limitations
+1. Accepts a valid workload description (>= 20 chars).
+2. Rejects descriptions shorter than 20 characters.
+3. Rejects descriptions longer than 3,000 characters.
+4. Accepts a valid structured AI response matching all workload fields.
+5. Rejects percentages outside `0–100` (e.g., `repeatedPrefixShare: 120`).
+6. Rejects an empty `workloads` array (`min(1)` enforced).
 
-- API rate limiting currently uses in-memory counters and is not shared across serverless instances.
-- Resend's onboarding sender restricts delivery to the registered account email until a sending domain is verified.
-- Manual integration checks do not replace a dedicated automated end-to-end test suite.
-- Performance under high concurrent traffic has not been established through a formal load test.
+## 4. Manual Integration Checks
 
-## 8. Testing Philosophy
+The following live flows are verified manually against Vercel, Supabase, and Resend:
 
-Meterline prioritizes correctness in cost calculations because inaccurate pricing estimates can lead to misleading optimization recommendations. Input validation, type checking, automated tests, and deployment checks are used together to reduce errors and maintain application reliability.
+- Saving a multi-workload analysis via `POST /api/reports` and opening `/r/[id]`.
+- Verifying `/r/[id]/opengraph-image` renders dynamic savings metadata.
+- Submitting the lead capture form via `POST /api/leads` and confirming persistence in Supabase.
+- Verifying global daily cap and 429 fallback message on `POST /api/intake`.

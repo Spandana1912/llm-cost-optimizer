@@ -1,100 +1,26 @@
-# TESTS.md
+# Project Retrospective — Meterline
 
-# Meterline – Testing Documentation
+## 1. What went well and what are you proudest of shipping?
 
-## 1. Overview
+Shipping an end-to-end, working LLM cost calculator with a tested pricing engine, Gemini-powered natural-language intake, shareable Supabase reports, dynamic Open Graph images, and lead capture within a four-day build window is what I am proudest of. Separating the pricing catalogue (`lib/models.ts`) from the calculation engine (`lib/engine.ts`) kept the math deterministic and easy to unit-test early on, which paid off when wiring up the multi-workload UI and the model comparison table. Moving from a raw calculator to a shareable `/r/[id]` report with a custom Open Graph preview image also turned a single-player utility into something a developer can drop straight into a Slack thread or pull request to justify a model switch.
 
-Meterline uses automated tests and build checks to validate its pricing calculations, optimization logic, input validation, and application reliability.
+## 2. What was the hardest technical or product challenge?
 
-The testing process combines unit tests, API validation checks, static analysis, and production build verification.
+The hardest part was keeping the optimization math honest when multiple levers stack together. A naive implementation that multiplies percentages independently overcounts savings—for example, applying both a 50% downgrade and a 60% smart-routing split would imply routing 110% of requests. Enforcing non-overlapping downgrade and routing shares in `lib/engine.ts` and ensuring cached input tokens are never double-counted as standard input tokens required careful boundary checks and 20 dedicated unit tests. On the product side, customer interviews revealed a sharp divide between people paying for a flat ChatGPT subscription and engineers paying per-token API bills. Distinguishing quality constraints ("must stay frontier" vs. "cheapest that works") became essential so the comparison table never recommends an unusable toy model just because it is cheap.
 
-## 2. Testing Tools
+## 3. Share a real input that broke an early AI intake prompt and how you fixed it.
 
-| Tool | Purpose |
-|---|---|
-| Vitest | Unit and automated tests |
-| Zod | Runtime validation of API inputs and outputs |
-| ESLint | Code quality and lint checks |
-| TypeScript | Static type checking |
-| Next.js Build | Production build verification |
-| GitHub Actions | Automated CI checks on repository updates |
+An early intake prompt broke on this real multi-workload description: *"We run a coding assistant on Claude for about 40k requests a month, plus a cheap classifier for support tickets—maybe 200k calls, super short."* With the initial prompt, Gemini wrapped the JSON in Markdown code fences, invented a nonexistent model ID (`claude-3-5-sonnet-latest` instead of our catalogue IDs), and omitted `downgradeModelId` and `routeModelId` because the user didn't mention routing. That caused `JSON.parse` and Zod validation to fail with a 502 error. I fixed it by: (1) setting `responseMimeType: "application/json"` in the Gemini request config, (2) injecting the exact `availableModels` JSON list into the prompt, (3) adding explicit rules requiring `downgradeModelId` and `routeModelId` to fall back to the primary `modelId` when unused, and (4) validating every returned model ID against `models` in `lib/models.ts` with a clear manual-form fallback on any error.
 
-## 3. Test Coverage
+## 4. AI-Use Disclosure
 
-### Optimization Engine
+AI tools were used as coding and drafting assistants throughout this project, with all final architecture, pricing verification, and code integration owned by me:
 
-The engine tests validate the core cost calculation and optimization functionality, including:
+- **Cost calculation engine:** An AI assistant drafted the initial `monthlyCost` formula structure, which I rewrote and expanded into `lib/engine.ts` (`monthlyCost` and `monthlyModelCost`) with strict non-negative validation, non-overlapping downgrade/routing math, and 20 Vitest unit tests.
+- **UI & API scaffolding:** AI assisted with boilerplate for Next.js App Router API routes (`/api/intake`, `/api/reports`, `/api/leads`), Zod schemas, and Tailwind editorial styling, which I reviewed, debugged, and wired to Supabase and Resend.
+- **In-app AI feature:** Meterline itself calls Google Gemini (`app/api/intake/route.ts`) to parse plain-English workload descriptions into structured JSON, strictly validated by Zod before entering the calculator.
+- **Pricing & interviews:** All provider prices in `PRICING_SOURCES.md` and `lib/models.ts` were checked against official documentation, and all customer interviews in `CUSTOMER_CONVERSATIONS.md` were conducted directly with real interviewees.
 
-- Monthly cost calculations based on request volume and token usage.
-- Input and output token pricing.
-- Cost comparisons between models.
-- Optimization savings and percentage calculations.
-- Workload-based cost calculations.
-- Handling of different model pricing configurations.
+## 5. What would you do differently with another week?
 
-### Input Validation and AI Intake
-
-Validation tests cover the request and response schemas used by the AI intake workflow.
-
-They help ensure that:
-- Required fields are present.
-- Invalid input is rejected.
-- Input length restrictions are enforced.
-- Model identifiers are validated against supported models.
-- Invalid AI-generated responses do not enter the application workflow.
-
-### API and Integration Checks
-
-The application also uses manual integration checks for:
-
-- Saving reports to Supabase.
-- Retrieving reports through their public IDs.
-- Submitting lead information.
-- Associating leads with existing reports.
-- Sending report emails through Resend.
-- Handling invalid requests and unsuccessful email delivery.
-
-## 4. Commands to Run Tests
-
-Run the following commands from the project root:
-
-```bash
-npm test
-npm run lint
-npx tsc --noEmit
-npm run build
-```
-
-Each command validates a different part of the application. Automated tests validate application logic, linting checks code quality, TypeScript checks type safety, and the production build verifies that the application can be compiled for deployment.
-
-## 5. Continuous Integration
-
-GitHub Actions runs the configured CI workflow whenever changes are pushed to the repository.
-
-The workflow checks the application through the configured automated quality and build steps. A successful CI run provides an additional verification layer before deployment.
-
-## 6. Manual End-to-End Verification
-
-The following user flows are manually checked:
-
-1. Open the Meterline application.
-2. Enter workload and token usage details.
-3. Generate an optimization result.
-4. Review the estimated baseline cost and optimized cost.
-5. Compare the three lowest-cost model alternatives.
-6. Generate and save a shareable report.
-7. Open the public report URL.
-8. Submit the lead capture form.
-9. Verify that the lead is stored in Supabase.
-10. Verify report email delivery to the permitted test recipient.
-
-## 7. Known Limitations
-
-- API rate limiting currently uses in-memory counters and is not shared across serverless instances.
-- Resend's onboarding sender restricts delivery to the registered account email until a sending domain is verified.
-- Manual integration checks do not replace a dedicated automated end-to-end test suite.
-- Performance under high concurrent traffic has not been established through a formal load test.
-
-## 8. Testing Philosophy
-
-Meterline prioritizes correctness in cost calculations because inaccurate pricing estimates can lead to misleading optimization recommendations. Input validation, type checking, automated tests, and deployment checks are used together to reduce errors and maintain application reliability.
+With another week, I would replace the in-memory per-IP rate limiter with Upstash Redis so rate limits persist cleanly across Vercel serverless cold starts, and verify a custom sending domain in Resend so lead report emails can be delivered to any external user rather than only the account owner's test address. I would also add automated Playwright end-to-end tests covering the full intake-to-report-to-lead flow, and run a 10,000-requests/day load test against Supabase and `/api/reports` to validate connection pooling and latency under burst traffic. Finally, I would add a live token-log CSV/JSON importer (for OpenAI and Anthropic usage exports) so teams don't have to estimate average token counts manually.

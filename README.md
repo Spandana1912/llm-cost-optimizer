@@ -8,6 +8,8 @@ Meterline is an LLM cost analysis and optimization platform that helps developer
   <a href="https://llm-cost-optimizer-liart.vercel.app">
     <strong>Live Demo →</strong>
   </a>
+  &nbsp;·&nbsp;
+  <strong>Demo Video (2–3 min):</strong> <em>[Add Loom / YouTube link before final submission]</em>
 </p>
 
 ## Screenshots
@@ -165,8 +167,9 @@ Create the following tables in your Supabase PostgreSQL database:
 
 - `reports` — stores workload configurations and cost analysis results.
 - `leads` — stores submitted inquiries and optional report associations.
+- `daily_usage` — tracks global daily AI intake calls (`usage_date` date primary key, `call_count` integer) to enforce the daily LLM spend cap.
 
-Enable Row Level Security on both tables. The application accesses the database through its server-side Supabase client.
+Enable Row Level Security on all tables. The application accesses the database through its server-side Supabase client.
 
 ### Run Locally
 
@@ -200,6 +203,16 @@ Meterline is deployed using Vercel.
 **Production URL:** https://llm-cost-optimizer-liart.vercel.app
 
 Configure the required environment variables in Vercel before deployment.
+
+## Decisions
+
+Five key engineering and product trade-offs made during this build:
+
+1. **Static TypeScript pricing catalogue (`lib/models.ts`) vs. live provider scraping:** Provider pricing pages change formats frequently and lack a unified API. A typed catalogue keeps calculations deterministic, fast, and auditable against `PRICING_SOURCES.md`, at the cost of requiring periodic manual updates.
+2. **Non-overlapping downgrade and smart routing shares:** Stacking percentages naively can overstate savings past 100%. `lib/engine.ts` applies caching and batching first, then ensures downgrade and routing shares never overlap, giving conservative, defensible estimates.
+3. **Server-side Supabase secret key with RLS vs. client-side anon key:** Keeping all database writes in Next.js Route Handlers (`/api/reports`, `/api/leads`, `/api/intake`) prevents browser-side tampering and keeps lead emails private while allowing public read access to `/r/[id]`.
+4. **Structured Gemini JSON + Zod validation with manual fallback:** Natural-language intake is helpful for onboarding, but LLMs can hallucinate model IDs or invalid numbers. Strict Zod validation (`lib/intake-schema.ts`) and a catalogue ID check reject bad outputs and fall back cleanly to the manual calculator.
+5. **Global daily Supabase cap + in-memory per-IP rate limit vs. Redis:** To prevent runaway Gemini API bills without adding Redis infrastructure during MVP validation, `/api/intake` pairs an in-memory per-IP limiter with a global daily counter in Supabase (`daily_usage`).
 
 ## Current Limitations
 

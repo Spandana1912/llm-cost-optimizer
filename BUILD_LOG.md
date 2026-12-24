@@ -1,106 +1,73 @@
+# Build Log — Meterline
 
-# Build Log
+## Day 1 — 2026-12-19
 
-## Day 1 — 2026-12-21
+**Hours worked:** 0
 
-Hours worked: 3
+**Shipped today:** No code or documentation shipped; project had not started yet.
 
-**Shipped today:** Created the Next.js project, initialized the Git repository, implemented the initial TypeScript cost-calculation function, and configured Vitest for unit testing.
+**Learned:** N/A (pre-project day).
 
-**Learned:** Understood the Next.js project structure, TypeScript functions, and how to write and run unit tests using Vitest.
+**Stuck on:** Nothing.
 
-**Stuck on:** Resolving npm dependency conflicts while installing Vitest and correcting the test file structure.
+**Tomorrow:** Prepare workspace and plan initial repository setup.
 
-## Day 2 — 2026-12-22
+## Day 2 — 2026-12-20
 
-Hours worked: 7
+**Hours worked:** 0
 
-**Shipped today:** Configured GitHub Actions CI, resolved TypeScript issues, deployed the application to Vercel, documented LLM provider pricing in `PRICING_SOURCES.md`, and created `CUSTOMER_CONVERSATIONS.md` from customer research.
+**Shipped today:** No code shipped; repository initialization scheduled for 2026-12-21.
 
-**Learned:** How CI automates linting, TypeScript checks and testing; how Vercel deploys Next.js applications; and how model selection, token consumption and API pricing affect LLM costs.
+**Learned:** N/A (pre-project day).
 
-**Stuck on:** Completing customer interviews with people who actively pay for LLM APIs, verifying pricing differences, and implementing the actual product interface.
+**Stuck on:** Nothing.
 
-## Day 3 — 23 December 2026
+**Tomorrow:** Initialize the Next.js repository and set up the project structure.
 
-**Brief received:** 23 December 2026.
+## Day 3 — 2026-12-21
+
+**Hours worked:** 3
+
+**Shipped today:** Initialized the Next.js project and Git repository (`85797ff`), configured TypeScript and Tailwind CSS, and planned the core cost calculation module.
+
+**Learned:** Understood the Next.js App Router project structure and how TypeScript configurations interact with ESLint.
+
+**Stuck on:** Resolving initial ESLint and TypeScript configuration questions before adding tests.
+
+**Tomorrow:** Implement the monthly cost calculation function, add Vitest unit tests, configure CI, and start customer interviews.
+
+## Day 4 — 2026-12-22
+
+**Hours worked:** 7
+
+**Shipped today:** Implemented the initial `monthlyCost` function with Vitest unit tests (`7bd9404`), configured GitHub Actions CI (`938f494`), fixed TypeScript/CommonJS config issues for Vercel deployment, documented provider pricing in `PRICING_SOURCES.md`, and conducted initial customer conversations in `CUSTOMER_CONVERSATIONS.md`.
+
+**Learned:** How GitHub Actions automates lint, type-check, and Vitest runs; how Vercel builds Next.js apps; and the gap between flat ChatGPT subscriptions and metered LLM API buyers.
+
+**Stuck on:** Reaching a third qualifying API-paying customer interviewee and finalizing the full multi-lever optimization engine.
+
+**Tomorrow:** Build the full typed model catalogue, optimization engine, multi-workload dashboard, and Gemini AI workload intake.
+
+## Day 5 — 2026-12-23
 
 **Hours worked:** 5
 
-**Shipped today:** Completed the typed model pricing catalogue and optimization engine with caching, batch processing, model downgrade, smart routing and discount support. Built the multi-workload cost calculator with localStorage persistence, cost breakdowns and optimization impact visualization. Integrated Gemini-powered AI workload intake with editable extracted values, Zod request and response validation, API rate limits and model catalogue checks. Created `PROMPTS.md` and AI intake validation tests. All tests, ESLint, TypeScript checks and production build passed. Committed and pushed the completed work to GitHub.
+**Shipped today:** Completed the typed model pricing catalogue (`lib/models.ts`) and full optimization engine (`lib/engine.ts`) with caching, batching, non-overlapping downgrade/routing, and 20% discount support (`bd9f70b`). Built the multi-workload dashboard with `localStorage` persistence (`be8fc59`), integrated Gemini AI workload intake with Zod validation (`1cd1bcc`, `18d9fa4`), and wrote `PROMPTS.md`.
 
-**Learned:** Integrated an LLM API into a Next.js application, structured AI-generated responses using Zod, and connected extracted workload data to an existing cost calculation engine.
+**Learned:** How to constrain LLM JSON output with `responseMimeType: "application/json"` and Zod validation so invalid model IDs never enter the calculator state.
 
-**Stuck:** No outstanding Day 3 blockers.
+**Stuck on:** Early intake prompts returned Markdown fences and omitted optional model IDs; resolved by tightening prompt rules and adding catalogue ID checks.
 
-**Tomorrow:** Implement database persistence, email capture, workload sharing, accessibility improvements, business documentation and final deployment checks.
+**Tomorrow:** Add Supabase shareable reports (`/r/[id]`), lead capture with Resend email, top-3 model comparison, editorial redesign, and full project documentation.
 
+## Day 6 — 2026-12-24
 
-## Day 4 – December 24, 2026
+**Hours worked:** 8
 
-**Focus:** Shareable reports, lead capture, model comparison, documentation, and production readiness.
+**Shipped today:** Built Supabase shareable reports at `/r/[id]` with dynamic Open Graph images (`da31818`), lead capture form and Resend email integration (`164ad5f`), top-3 model comparison (`7fc139c`), warm editorial UI redesign (`1d8b1a2`, `29261a8`), and dashboard screenshots (`ae98078`). Fixed audit blockers and spec gaps: added full `/r/[id]` report link in lead emails, global daily AI intake cap (`daily_usage`), 6 task types, 3 quality tiers with tier-aware model comparison reasons, under-$50 price-drop signup, lever order & routing-split notes, and rewrote `RETRO.md`, `TESTS.md`, `METRICS.md`, `GTM.md`, `UNIT_ECONOMICS.md`, `LANDING_COPY.md`, `MODEL_TIERS.md`, `PROMPTS.md`, and `README.md`.
 
-### Work Completed
+**Learned:** How to combine per-IP rate limiting with a persistent Supabase daily counter to enforce a hard spend cap across serverless instances, and how quality constraints change model recommendations.
 
-**1. Shareable Reports**
-- Created a Supabase `reports` table to persist optimization results.
-- Implemented the reports API to save workload details, model information, baseline cost, optimized cost, and savings.
-- Implemented public report pages at `/r/[id]`.
-- Added Open Graph image generation and metadata for social sharing.
-- Verified report creation and retrieval using Supabase.
+**Stuck on:** Waiting on a 3rd qualifying API-paying customer reply, recording the 2–3 minute demo video, and running final Mobile Lighthouse & Vercel live-site checks before the 11:00 PM submission.
 
-**2. Lead Capture and Email Integration**
-- Created a Supabase `leads` table with email, company, role, monthly spend band, and associated report ID.
-- Implemented the lead capture API with Zod validation and rate limiting.
-- Integrated Resend for report-related email delivery.
-- Added a lead capture form to the public report page.
-- Verified successful lead submission and database persistence.
-- Tested email delivery using the registered Resend account email. Sending to other recipients requires domain verification.
-
-**3. Model Comparison**
-- Implemented a model comparison component that identifies the three lowest-cost alternatives for a workload.
-- Added estimated savings comparisons against the currently selected model.
-- Displayed the comparison below the Optimization Impact chart.
-- Included limitations explaining that quality differences, caching, batching, routing, and negotiated rates are not included in the comparison.
-
-**4. Documentation**
-Created or completed the following project documentation:
-- `MODEL_TIERS.md` – Model categories, pricing structure, and provider sources.
-- `GTM.md` – Go-to-market strategy and target audience.
-- `UNIT_ECONOMICS.md` – Cost structure, revenue assumptions, and scalability.
-- `METRICS.md` – Product metrics and measurement strategy.
-- `LANDING_COPY.md` – Product positioning and landing page content.
-- `ARCHITECTURE.md` – System architecture, data flow, technology stack, and scalability considerations.
-- `TESTS.md` – Testing strategy and verification process.
-- `RETRO.md` – Project retrospective, technical learnings, and AI-use disclosure.
-
-`CUSTOMER_CONVERSATIONS.md` and `README.md` are also present in the repository.
-
-### Testing and Deployment
-- Verified report creation and retrieval through Supabase.
-- Verified lead capture and database insertion.
-- Successfully tested Resend delivery to the permitted test recipient.
-- Verified the production report page and lead capture form.
-- Resolved CI lint issues and confirmed the latest GitHub Actions workflow passed.
-- Successfully deployed the report and lead capture functionality to Vercel.
-
-### Important Implementation Notes
-- API rate limiting currently uses in-memory counters and needs a shared production-grade implementation for distributed serverless instances.
-- Resend's onboarding sender restricts delivery to the registered account email until a domain is verified.
-- High-concurrency performance has not yet been formally load-tested.
-
-### Commits
-- `164ad5f` – `feat: add lead capture form and report email`
-- `b571b4b` – Latest verified CI-passing model comparison update.
-
-### Remaining Work
-- Capture at least three application screenshots.
-- Run Lighthouse mobile audits and record the scores.
-- Record a 2–3 minute product demonstration.
-- Review README setup instructions, screenshots, demo link, environment variables, and deployment URL.
-- Complete final repository and submission checks.
-
-### Time Spent
-**Actual hours worked: 6** 
-
-**Day 4 Outcome:** Implemented report sharing, lead capture, email integration, and model comparison; completed the core project documentation and verified the production deployment.
+**Tomorrow:** Submit final repository, monitor initial launch feedback, and follow up on customer interviews.

@@ -1,98 +1,48 @@
-# Meterline – Model Tiers and Pricing Catalogue
+# Meterline — Model Tiers and Task Placements
 
-## 1. Overview
+## 1. Quality Tiers & Task Type Mapping
 
-Meterline maintains a structured model catalogue to estimate monthly Large Language Model (LLM) API costs across multiple providers. The catalogue stores model metadata, pricing information and optimization-related attributes used by the cost calculation engine.
+Meterline maps user workloads across **six task types** and **three quality requirements** (`must stay frontier`, `good enough is fine`, `cheapest that works`):
 
-All standard input and output prices are represented in USD per one million tokens (MTok).
+| Task Type | `must stay frontier` | `good enough is fine` | `cheapest that works` |
+|---|---|---|---|
+| **Complex reasoning & analysis** | Flagship (`gpt-6.3-astra`, `claude-fable-5-2`, `gemini-3.1-pro-preview`, `deepseek-v4-pro`) | Upper Mid-tier (`gpt-6.2-sol`, `claude-opus-5-6`) | Mid-tier (`gpt-6.1-terra`, `gemini-3.8-flash`) |
+| **Code generation & review** | Flagship (`claude-fable-5-2`, `gpt-6.3-astra`, `deepseek-v4-pro`) | Upper Mid / Mid-tier (`claude-sonnet-5-6`, `gpt-6.2-sol`, `gemini-3.8-flash`) | Lower-cost (`deepseek-flash`, `gpt-6-luna`) |
+| **Customer support & chat** | Flagship (`gpt-6.3-astra`, `claude-fable-5-2`) | Mid-tier (`gpt-6.1-terra`, `claude-sonnet-5-6`, `gemini-3.8-flash`) | Lower-cost (`gpt-6-luna`, `claude-haiku-5-5`, `gemini-3.1-flash-lite`) |
+| **Summarization & extraction** | Flagship (`gemini-3.1-pro-preview`, `claude-fable-5-2`) | Mid-tier (`gemini-3.8-flash`, `mistral-small-latest`, `gpt-6.1-terra`) | Lower-cost (`gemini-3.1-flash-lite`, `mistral-5-nano-latest`, `deepseek-flash`) |
+| **Classification & routing** | Upper Mid-tier (`gpt-6.2-sol`, `claude-opus-5-6`) | Mid-tier (`mistral-5-flash-latest`, `gpt-6.1-terra`) | Lower-cost (`ministral-3b-latest`, `gpt-6-luna`, `claude-haiku-5-5`) |
+| **Content & copywriting** | Flagship (`claude-fable-5-2`, `gpt-6.3-astra`, `mistral-large-latest`) | Upper Mid / Mid-tier (`claude-sonnet-5-6`, `gpt-6.2-sol`) | Lower-cost (`zai-org/GLM-5.3-Flash`, `gpt-6-luna`) |
 
-The catalogue is maintained in `lib/models.ts`, while `lib/engine.ts` uses these values to calculate estimated monthly costs.
+## 2. Model Placements & Official Documentation / Benchmark Links
 
-## 2. Supported Providers
+Every model in `lib/models.ts` is placed using its provider's official capability tier and pricing documentation:
 
-Meterline currently includes models from six providers:
+| Provider | Model (`id`) | Assigned Tier | Official Documentation / Pricing Source |
+|---|---|---|---|
+| **OpenAI** | GPT-6.3 Astra (`gpt-6.3-astra`) | Flagship | [OpenAI Pricing & Model Docs](https://developers.openai.com/api/docs/pricing) · [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) |
+| **OpenAI** | GPT-6.2 Sol (`gpt-6.2-sol`) | Upper Mid-tier | [OpenAI API Pricing](https://developers.openai.com/api/docs/pricing) |
+| **OpenAI** | GPT-6.1 Terra (`gpt-6.1-terra`) | Mid-tier | [OpenAI API Pricing](https://developers.openai.com/api/docs/pricing) |
+| **OpenAI** | GPT-6 Luna (`gpt-6-luna`) | Lower-cost | [OpenAI API Pricing](https://developers.openai.com/api/docs/pricing) |
+| **Anthropic** | Claude Fable 5.2 (`claude-fable-5-2`) | Flagship | [Claude Pricing Docs](https://platform.claude.com/docs/en/about-claude/pricing) |
+| **Anthropic** | Claude Opus 5.6 (`claude-opus-5-6`) | Upper Mid-tier | [Claude Pricing Docs](https://platform.claude.com/docs/en/about-claude/pricing) |
+| **Anthropic** | Claude Sonnet 5.6 (`claude-sonnet-5-6`) | Mid-tier | [Claude Pricing Docs](https://platform.claude.com/docs/en/about-claude/pricing) |
+| **Anthropic** | Claude Haiku 5.5 (`claude-haiku-5-5`) | Lower-cost | [Claude Pricing Docs](https://platform.claude.com/docs/en/about-claude/pricing) |
+| **Google** | Gemini 3.1 Pro Preview (`gemini-3.1-pro-preview`) | Flagship | [Gemini API Pricing](https://ai.google.dev/gemini-api/docs/pricing) |
+| **Google** | Gemini 3.8 Flash (`gemini-3.8-flash`) | Mid-tier | [Gemini API Pricing](https://ai.google.dev/gemini-api/docs/pricing) |
+| **Google** | Gemini 3.1 Flash-Lite (`gemini-3.1-flash-lite`) | Lower-cost | [Gemini API Pricing](https://ai.google.dev/gemini-api/docs/pricing) |
+| **Mistral** | Mistral Large 4 (`mistral-large-latest`) | Flagship | [Mistral Inference Pricing](https://docs.mistral.ai/inference/pricing) |
+| **Mistral** | Mistral 5 Flash (`mistral-5-flash-latest`) | Mid-tier | [Mistral Inference Pricing](https://docs.mistral.ai/inference/pricing) |
+| **Mistral** | Mistral Small 4 (`mistral-small-latest`) | Mid-tier | [Mistral Inference Pricing](https://docs.mistral.ai/inference/pricing) |
+| **Mistral** | Mistral 5 Nano (`mistral-5-nano-latest`) | Lower-cost | [Mistral Inference Pricing](https://docs.mistral.ai/inference/pricing) |
+| **Mistral** | Ministral 3 (3B) (`ministral-3b-latest`) | Lower-cost | [Mistral Inference Pricing](https://docs.mistral.ai/inference/pricing) |
+| **DeepSeek** | DeepSeek V4-Pro (`deepseek-v4-pro`) | Flagship | [DeepSeek API Pricing](https://api-docs.deepseek.com/quick_start/pricing/) |
+| **DeepSeek** | DeepSeek V4.1 Flash (`deepseek-flash`) | Lower-cost | [DeepSeek API Pricing](https://api-docs.deepseek.com/quick_start/pricing/) |
+| **Together AI** | GLM-5.3 (`zai-org/GLM-5.3`) | Flagship | [Together AI Pricing](https://www.together.ai/pricing) · [Serverless Models](https://docs.together.ai/docs/serverless/models) |
+| **Together AI** | Kimi K3.1 Pro (`moonshotai/Kimi-K3.1-Pro`) | Mid-tier | [Together AI Pricing](https://www.together.ai/pricing) · [Serverless Models](https://docs.together.ai/docs/serverless/models) |
+| **Together AI** | GLM-5.3 Flash (`zai-org/GLM-5.3-Flash`) | Lower-cost | [Together AI Pricing](https://www.together.ai/pricing) · [Serverless Models](https://docs.together.ai/docs/serverless/models) |
 
-| Provider | Coverage |
-|---|---|
-| OpenAI | GPT model family |
-| Anthropic | Claude model family |
-| Google | Gemini model family |
-| Mistral | Mistral and Ministral model families |
-| DeepSeek | DeepSeek V4 model family |
-| Together AI | Hosted open-weight model families |
+## 3. Where Judgment Was Used
 
-## 3. Model Tier Classification
-
-Meterline uses five internal tiers to organize models for comparison. These are application-level classifications, not official provider categories.
-
-| Tier | Description |
-|---|---|
-| Flagship | High-end models intended for complex reasoning and demanding workloads. |
-| Upper Mid-tier | Models balancing advanced capabilities and operating cost. |
-| Mid-tier | General-purpose models intended for a balance of capability and affordability. |
-| Lower-cost | Economical models suitable for cost-sensitive and high-volume workloads. |
-| Third tier | Additional models included for broader catalogue coverage and comparison. |
-
-The tier assigned to each model is maintained in the `tier` field of `lib/models.ts`.
-
-## 4. Pricing Attributes
-
-Each model entry contains the following pricing attributes where applicable:
-
-| Attribute | Description |
-|---|---|
-| `inputPrice` | Cost per one million input tokens. |
-| `outputPrice` | Cost per one million output tokens. |
-| `cacheReadPrice` | Cost of reading cached input tokens. |
-| `cacheWritePrice` | Cost of writing input tokens to cache. |
-| `batchDiscount` | Provider-supported batch processing discount. |
-| Peak pricing | Additional peak-period pricing fields for applicable DeepSeek models. |
-
-Pricing fields that are unavailable or unsupported are represented as `null` rather than treated as zero-cost features.
-
-## 5. Optimization Support
-
-The pricing catalogue supports the following cost optimization calculations:
-
-- **Prompt caching:** Estimates savings from repeated input prefixes using applicable cache read and write prices.
-- **Batch processing:** Applies the configured batch discount to eligible workloads.
-- **Model downgrade:** Estimates the cost of shifting a portion of requests to a lower-priced model.
-- **Smart routing:** Estimates costs when a portion of workload traffic is routed to another model.
-- **Discount assumptions:** Supports an additional configurable 20% discount scenario in the calculator.
-
-The availability of caching and batch processing depends on the pricing attributes defined for each model.
-
-## 6. Pricing Sources
-
-The catalogue uses provider pricing documentation as its primary reference. Pricing should be checked against the relevant provider documentation before making purchasing or deployment decisions.
-
-| Provider | Official pricing source |
-|---|---|
-| OpenAI | https://developers.openai.com/api/docs/pricing |
-| Anthropic | https://platform.claude.com/docs/en/about-claude/pricing |
-| Google Gemini | https://ai.google.dev/gemini-api/docs/pricing |
-| Mistral | https://docs.mistral.ai/inference/pricing |
-| DeepSeek | https://api-docs.deepseek.com/quick_start/pricing/ |
-| Together AI | https://www.together.ai/pricing |
-| Together AI model documentation | https://docs.together.ai/docs/serverless/models |
-
-## 7. Pricing Assumptions and Limitations
-
-- Prices are stored in USD per one million tokens unless otherwise specified.
-- Provider pricing may change, so catalogue values should be periodically reviewed.
-- Actual costs may vary based on context length, model version, provider region, caching eligibility, batch processing and negotiated pricing.
-- DeepSeek pricing can vary by peak and off-peak periods; the catalogue includes separate fields where applicable.
-- The model comparison feature ranks models using standard input and output pricing. It does not establish equivalent model quality or performance.
-- Estimated savings are projections based on the workload volumes and pricing assumptions entered into Meterline. They are not guaranteed savings.
-
-## 8. Implementation References
-
-The model catalogue and calculation logic are maintained in:
-
-- `lib/models.ts` – Model metadata, provider information, tier classifications and pricing attributes.
-- `lib/engine.ts` – Monthly cost calculations and optimization logic.
-- `components/ModelComparison.tsx` – Comparison of the three lowest-cost models for each configured workload.
-
----
-
-**Pricing reference note:** This document describes the catalogue structure and its pricing sources. The actual numerical values used by Meterline are maintained in `lib/models.ts` and should be checked against the provider sources when updated.
+- **Capability-based Flagship placement over price:** Models like `deepseek-v4-pro` ($0.66/$1.98 per MTok) and `mistral-large-latest` ($0.70/$2.10 per MTok) are priced lower than OpenAI/Anthropic mid-tier models, but were placed in `Flagship` because they serve as each provider's top general-reasoning model. This ensures `"must stay frontier"` surfaces high-value alternatives.
+- **Together AI open-weight grouping:** Hosted open-weight models (`GLM-5.3`, `Kimi K3.1 Pro`, `GLM-5.3 Flash`) were mapped to Flagship / Mid-tier / Lower-cost based on their positioning in Together AI's serverless catalogue rather than parameter count alone.
+- **Off-peak DeepSeek defaults:** `lib/models.ts` uses DeepSeek off-peak standard rates as the baseline `inputPrice`/`outputPrice`, while storing peak rates separately so comparisons stay transparent.

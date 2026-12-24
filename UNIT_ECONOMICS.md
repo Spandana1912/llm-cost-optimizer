@@ -1,106 +1,48 @@
-# Meterline – Unit Economics
+# Meterline — Unit Economics
 
-## 1. Overview
+> **Note:** Meterline is at launch stage (no paid billing enabled yet). The figures below are working financial model assumptions with explicit math to test whether the business can scale to $1M ARR.
 
-Meterline is an early-stage software product designed to help developers and engineering teams estimate and optimize Large Language Model API costs.
+## 1. Customer Value & Gross Margin
 
-Its initial unit economics are driven by infrastructure usage, AI-assisted workload analysis, database operations and email delivery.
+Proposed paid tiers target engineering teams spending $1,000–$20,000/month on LLM APIs:
 
-At this stage, the product is in its early validation phase. The following analysis identifies the main cost drivers and potential monetization opportunities rather than presenting unverified revenue or profitability figures.
+- **Pro Plan:** **$49/month** ($588 ACV) — saved workloads, price-drop alerts, CSV/log import.
+- **Team Plan:** **$199/month** ($2,388 ACV) — shared workspace, PR cost-check integration, weekly spend alerts.
+- **Blended Target ACV (50% Pro / 50% Team):** `($588 + $2,388) / 2 = $1,488 / year` (~**$124/month**).
 
-## 2. Infrastructure and Operating Costs
+**Variable cost to serve one paying customer per month:**
+- Vercel hosting & bandwidth allocation: ~$0.50
+- Supabase storage & queries: ~$0.50
+- Gemini AI intake (~20 calls/mo at ~$0.002/call): ~$0.04
+- Resend transactional emails (~10/mo): ~$0.02
+- **Total variable COGS:** ~**$1.06/month** (rounding to **$5/month** with support/overhead buffer).
+- **Gross Margin:** `($124 - $5) / $124 = 96%` (conservative **90% gross margin**, or **$1,339 annual gross profit per customer**).
 
-| Component | Purpose | Cost consideration |
-|---|---|---|
-| Vercel | Application hosting and deployment | Depends on plan, bandwidth and serverless usage. |
-| Supabase | Report and lead storage | Depends on database usage and plan limits. |
-| Google Gemini API | AI-assisted workload intake | Depends on input and output token consumption. |
-| Resend | Confirmation email delivery | Depends on email volume and plan limits. |
-| Domain | Product identity and email verification | Depends on domain registration and renewal. |
+## 2. Customer Acquisition Cost (CAC) by Channel
 
-Meterline currently uses the available free-tier services for its initial deployment. Free-tier availability does not imply unlimited or permanently zero-cost operation.
+| Channel | Monthly Spend / Effort | Expected Paid Customers / Mo | Estimated CAC |
+|---|---|---|---|
+| Organic / Shareable `/r/[id]` loop | $200 (tooling/time) | 10 | **$20** |
+| Developer Content & Communities | $600 (writing/sponsorships) | 8 | **$75** |
+| Founder-led Outbound / Audits | $1,000 (time + outreach) | 5 | **$200** |
+| **Blended CAC** | **$1,800** | **23** | **~$78** |
 
-## 3. Variable Cost Drivers
+At **$78 blended CAC** and **$1,339 annual gross profit**, **LTV:CAC** (assuming 24-month average retention = $2,678 gross profit) is **~34:1**, and CAC payback is **< 1 month**. Even if real CAC triples to **$250**, LTV:CAC remains **> 10:1** with a **~2.2-month payback**.
 
-The main variable costs are:
+## 3. Funnel Conversion Rates (Assumed)
 
-- **AI intake:** Each workload analysis may consume Gemini API input and output tokens.
-- **Database storage:** Generated reports and submitted leads increase storage usage.
-- **Hosting:** API requests, serverless execution and traffic contribute to hosting consumption.
-- **Email delivery:** Each confirmation email contributes to email usage.
-- **Bandwidth:** Public report pages and social preview images contribute to data transfer.
+1. **Calculator Visitor → Saved `/r/[id]` Report:** **20%**
+2. **Saved Report → Lead / Consultation Call Request:** **10%**
+3. **Call Request → Paying Customer:** **25%**
+4. **Net Report-to-Customer Conversion:** `10% × 25% = 2.5%` (40 saved reports per paying customer).
+5. **Net Visitor-to-Customer Conversion:** `20% × 2.5% = 0.5%` (200 visitors per paying customer).
 
-## 4. Revenue Model
+## 4. What Must Be True for $1M ARR in 18 Months
 
-Potential future revenue sources include:
-
-| Plan | Potential offering |
-|---|---|
-| Free | Basic cost calculations and model comparisons. |
-| Pro | Advanced optimization analysis and saved reports. |
-| Team | Shared reports and team-level workload management. |
-| Enterprise | Custom integrations and organization-level reporting. |
-
-These plans are proposed business models and are not currently implemented or generating revenue.
-
-## 5. Unit Economics Framework
-
-The following metrics will be used when sufficient usage and revenue data become available:
-
-**Cost per active user**
-
-Total operating costs / Number of active users.
-
-**Cost per generated report**
-
-Total report-related infrastructure and processing costs / Number of reports generated.
-
-**Lead conversion rate**
-
-Number of converted leads / Total captured leads × 100.
-
-**Gross margin**
-
-(Revenue − Direct service delivery costs) / Revenue × 100.
-
-**Customer acquisition cost (CAC)**
-
-Total acquisition spending / Number of acquired paying customers.
-
-## 6. Scalability Considerations
-
-As usage increases, Meterline will need to monitor:
-
-- Gemini API consumption and request limits.
-- Supabase database storage and query performance.
-- Vercel serverless execution and bandwidth.
-- Email delivery limits and domain verification.
-- Rate limiting across multiple application instances.
-
-The current in-memory rate-limiting implementation is suitable as a basic application safeguard but is not a shared distributed rate limiter. A persistent or distributed solution should be considered as traffic grows.
-
-## 7. Break-Even Analysis
-
-Break-even will depend on the eventual subscription price, number of paying customers and monthly operating expenses.
-
-The basic calculation is:
-
-**Break-even customers = Monthly fixed operating costs / Contribution per paying customer**
-
-Contribution per customer is subscription revenue minus the variable cost of serving that customer.
-
-Actual values should be introduced only after pricing and operating costs have been measured.
-
-## 8. Current Financial Position
-
-Meterline is currently in the product development and validation stage.
-
-No recurring subscription revenue, paid customer count, customer acquisition cost or verified lifetime value is assumed in this analysis.
-
-The immediate priority is to validate user demand, measure infrastructure consumption and understand the cost of supporting real workloads before introducing paid plans.
-
-## 9. Conclusion
-
-Meterline's initial architecture uses managed services to reduce operational overhead during early validation. Its long-term unit economics will depend on controlling AI processing costs, managing infrastructure usage and establishing a monetization model that delivers measurable value to users.
-
-The next stage is to collect real usage data and replace assumptions with measured operating costs.
+- **Customers needed at $1,488 blended ACV:** `$1,000,000 / $1,488 = 672 paying customers` (or **~419 customers** if skewed toward Team at $2,388 ACV).
+- **Reports needed over 18 months (at 2.5% report-to-customer):** `672 / 0.025 = 26,880 saved reports` (~**1,493 reports/month** average, ramping from 40/mo in Month 1 to ~3,500/mo by Month 18).
+- **Visitors needed per month at steady state (Month 18):** `3,500 / 0.20 = 17,500 monthly visitors`.
+- **Three conditions that must hold:**
+  1. Teams must trust the `/r/[id]` savings numbers enough to share them internally (driving the 20% save rate and viral loop).
+  2. At least 1 in 4 teams with >$1,000/mo in identified savings must convert when offered automated monitoring/alerts.
+  3. Monthly churn must stay below **4%** so net customer growth compounds rather than leaking.

@@ -150,20 +150,26 @@ The report page includes a form for users to submit their email, company, role a
 | report_id | UUID | Associated report |
 | created_at | Timestamp | Lead submission time |
 
-Both tables have Row Level Security enabled. Application access currently uses the server-side Supabase client with its secret key. This key must never be exposed to the browser.
+### Daily Usage Table (Global LLM Spend Cap)
 
-## 7. Security and Validation
+| Field | Type | Purpose |
+|---|---|---|
+| usage_date | Date (PK) | UTC calendar day (`YYYY-MM-DD`) |
+| call_count | Integer | Total AI intake calls processed that day |
+
+Both `reports`, `leads`, and `daily_usage` have Row Level Security enabled. Application access currently uses the server-side Supabase client with its secret key. This key must never be exposed to the browser.
+
+## 7. Security, Validation, and Daily Spend Cap
 
 Meterline uses the following safeguards:
 
 - Zod schemas validate incoming API payloads.
-- API routes apply request limits.
+- Per-IP hourly and daily in-memory rate limits guard `/api/intake`, `/api/reports`, and `/api/leads`.
+- **Global daily LLM spend cap:** `app/api/intake/route.ts` enforces a global daily call cap (`GEMINI_DAILY_CAP`, defaulting to `100` calls/day—well under $5/day at Gemini Flash/Hydrogen token rates) tracked in Supabase's `daily_usage` table (with an instance-local in-memory fallback if `daily_usage` is not yet provisioned). **When the cap is hit**, the endpoint refuses the Gemini call with HTTP `429` and returns: `"Daily AI intake limit reached. Please use the manual workload form."` so users can still use the full calculator without incurring API spend.
 - Server-side environment variables protect service credentials.
 - Report and lead database tables have Row Level Security enabled.
 - Public reports expose workload and cost information, not lead contact details.
 - Environment files containing credentials must remain excluded from Git.
-
-**Rate-limiting limitation:** Current request limits use in-memory counters. These are not shared across separate serverless instances and can reset when an instance restarts. A distributed rate limiter should replace this approach as usage grows.
 
 ## 8. Cost Boundaries
 
