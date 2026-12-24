@@ -9,7 +9,7 @@ Meterline is an LLM cost analysis and optimization platform that helps developer
     <strong>Live Demo →</strong>
   </a>
   &nbsp;·&nbsp;
-  <strong>Demo Video (2–3 min):</strong> <em>[Add Loom / YouTube link before final submission]</em>
+  <strong>Demo Video (2–3 min):</strong> <em>(https://drive.google.com/file/d/1J703SJV-_7nwZXiicuIq6wsdujx8baVr/view?usp=drive_link)</em>
 </p>
 
 ## Screenshots
