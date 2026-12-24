@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -342,16 +341,6 @@ export default function Home() {
           discount: false,
         },
       },
-      {
-        name: "20% discount",
-        enabled: {
-          cache: true,
-          batch: true,
-          downgrade: true,
-          routing: true,
-          discount: true,
-        },
-      },
     ];
 
     const chart = stages.map((stage) => {
@@ -383,7 +372,7 @@ export default function Home() {
         batch: true,
         downgrade: true,
         routing: true,
-        discount: true,
+        discount: false,
       });
 
       const selected = models.find((m) => m.id === w.modelId);
@@ -859,7 +848,7 @@ export default function Home() {
                   </div>
 
                   <p style={{ marginTop: "10px", fontSize: "12px", color: "#82776d" }}>
-                    Assumed routing split: defaults to 10% routed (and 20% downgraded) because most production workloads contain 10–30% simple or boilerplate prompts that smaller models handle without noticeable quality loss.
+                    Set routing and downgrade shares based on the proportion of requests that can safely use a lower-cost model. These estimates are optional and remain at 0% unless you change them.
                   </p>
                 </div>
               </article>
@@ -1043,7 +1032,7 @@ export default function Home() {
             })}
 
             <small className="chart-footnote">
-              Order of levers: (1) Prompt caching &rarr; (2) Batch processing &rarr; (3) Model downgrade &rarr; (4) Smart routing &rarr; (5) 20% volume discount. Caching and batching reduce cost on your primary model first before traffic is shifted to cheaper models, and downgrade/routing shares never overlap.
+              Order of levers: (1) Prompt caching &rarr; (2) Batch processing &rarr; (3) Model downgrade &rarr; (4) Smart routing. Caching and batching reduce cost on your primary model first before traffic is shifted to cheaper models, and downgrade/routing shares never overlap. Estimates include only the optimization assumptions selected above.
             </small>
           </div>
         </aside>
