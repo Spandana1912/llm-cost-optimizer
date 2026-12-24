@@ -15,8 +15,6 @@ import AIIntake from "@/components/AIIntake";
 import type { IntakeResponse } from "@/lib/intake-schema";
 import ModelComparison from "@/components/ModelComparison";
 
-
-
 type Workload = {
   id: number;
   modelId: string;
@@ -344,7 +342,6 @@ export default function Home() {
     };
   }, [workloads]);
 
-  // Save the current calculation and redirect to its public report.
   const saveAndShareReport = async () => {
     if (isSavingReport) return;
 
@@ -928,9 +925,11 @@ export default function Home() {
               implementation.
             </small>
           </div>
-          <ModelComparison workloads={workloads} />
         </aside>
       </section>
+
+      {/* Full-width model comparison, outside the dashboard grid */}
+      <ModelComparison workloads={workloads} />
 
       <footer className="footer">
         <span>Meterline · LLM Cost Intelligence</span>
