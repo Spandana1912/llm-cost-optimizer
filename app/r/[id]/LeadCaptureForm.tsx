@@ -72,17 +72,17 @@ export default function LeadCaptureForm({
     <section className="mt-10 rounded-2xl border border-blue-500/30 bg-slate-900 p-6 sm:p-8">
       <div className="max-w-2xl">
         <p className="text-sm font-semibold tracking-widest text-blue-400">
-          LET'S CONNECT
+          LET&apos;S CONNECT
         </p>
 
         <h2 className="mt-3 text-2xl font-bold">
           Want to optimize your LLM costs?
         </h2>
 
-        <p className="mt-3 text-sm leading-6 text-slate-400">
-          Share a few details about your AI workload. We'll save your
-          inquiry and send a confirmation email when email delivery
-          is available.
+        <p>
+            Share a few details about your AI workload. We&apos;ll save your
+            inquiry and send a confirmation email when email delivery
+            is available.
         </p>
       </div>
 
