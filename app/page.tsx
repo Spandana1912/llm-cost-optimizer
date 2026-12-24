@@ -13,6 +13,9 @@ import { models } from "@/lib/models";
 import { monthlyModelCost } from "@/lib/engine";
 import AIIntake from "@/components/AIIntake";
 import type { IntakeResponse } from "@/lib/intake-schema";
+import ModelComparison from "@/components/ModelComparison";
+
+
 
 type Workload = {
   id: number;
@@ -925,6 +928,7 @@ export default function Home() {
               implementation.
             </small>
           </div>
+          <ModelComparison workloads={workloads} />
         </aside>
       </section>
 
