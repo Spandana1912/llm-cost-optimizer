@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -124,25 +123,32 @@ export default function AIIntake({ onApply }: AIIntakeProps) {
   }
 
   return (
-    <section className="rounded-2xl border border-slate-700 bg-slate-900/70 p-5 space-y-5">
+    <section className="space-y-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-7">
       <div>
-        <div className="flex items-center gap-2">
-          <span className="text-xl">✦</span>
-          <h2 className="text-lg font-semibold text-white">
-            AI Workload Intake
-          </h2>
+        <div className="flex items-center gap-3">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--surface-raised)] text-lg text-[var(--accent)]">
+            ✦
+          </span>
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--accent)]">
+              Intelligent workload setup
+            </p>
+            <h2 className="mt-1 font-serif text-2xl text-[var(--text)]">
+              AI Workload Intake
+            </h2>
+          </div>
         </div>
 
-        <p className="mt-1 text-sm text-slate-400">
-          Describe your LLM application in plain English. Gemini will
-          estimate the workload parameters for your cost analysis.
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-[var(--muted)]">
+          Describe your LLM application in plain English. Gemini will estimate
+          your workload parameters and prepare them for cost analysis.
         </p>
       </div>
 
       <div className="space-y-2">
         <label
           htmlFor="workload-description"
-          className="block text-sm font-medium text-slate-200"
+          className="block text-sm font-medium text-[var(--text)]"
         >
           Describe your workload
         </label>
@@ -153,79 +159,104 @@ export default function AIIntake({ onApply }: AIIntakeProps) {
           onChange={(event) => setDescription(event.target.value)}
           maxLength={3000}
           rows={5}
-          placeholder="Describe your LLM application, monthly requests, input and output tokens, and repeated prompts..."
-          className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-sm text-white placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
+          placeholder="e.g. I run a customer support chatbot with 10,000 monthly requests, around 2,000 input tokens and 500 output tokens per request..."
+          className="w-full resize-y rounded-xl border border-[var(--border)] bg-[#fffefa] p-4 text-sm leading-6 text-[var(--text)] placeholder:text-[#a69a8e] transition focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/15"
         />
 
-        <p className="text-right text-xs text-slate-500">
+        <p className="text-right text-xs text-[var(--muted)]">
           {description.length}/3000 characters
         </p>
       </div>
 
-      <button
-        type="button"
-        onClick={handleAnalyze}
-        disabled={loading || description.trim().length < 20}
-        className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {loading ? "Analyzing workload..." : "Analyze with Gemini"}
-      </button>
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={handleAnalyze}
+          disabled={loading || description.trim().length < 20}
+          className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-6 py-3 text-sm font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-[var(--accent-strong)] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0"
+        >
+          {loading && (
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+          )}
+          {loading ? "Analyzing workload..." : "Analyze with Gemini"}
+          {!loading && <span aria-hidden="true">→</span>}
+        </button>
+
+        <p className="text-xs text-[var(--muted)]">
+          AI-assisted estimation · Review before applying
+        </p>
+      </div>
 
       {error && (
         <div
           role="alert"
-          className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300"
+          className="rounded-xl border border-[#e7c8bd] bg-[#fbefeb] p-4 text-sm text-[#9b4938]"
         >
           {error}
         </div>
       )}
 
       {result && (
-        <div className="space-y-4 border-t border-slate-700 pt-5">
-          <div>
-            <h3 className="font-semibold text-white">
-              Extracted workload details
-            </h3>
-            <p className="mt-1 text-xs text-slate-400">
-              Review and edit the estimated values before applying them.
-              Fields marked as inferred were estimated by Gemini.
-            </p>
+        <div className="space-y-5 border-t border-[var(--border)] pt-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">
+                Analysis complete
+              </p>
+              <h3 className="mt-1 font-serif text-xl text-[var(--text)]">
+                Extracted workload details
+              </h3>
+              <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
+                Review and edit the estimated values before applying them.
+                Fields marked as inferred were estimated by Gemini.
+              </p>
+            </div>
+
+            <span className="rounded-full bg-[var(--green-soft)] px-3 py-1.5 text-xs font-medium text-[var(--green)]">
+              {result.workloads.length} workload
+              {result.workloads.length === 1 ? "" : "s"} detected
+            </span>
           </div>
 
           {result.workloads.map((workload, index) => (
             <div
               key={`${workload.modelId}-${index}`}
-              className="space-y-3 rounded-xl border border-slate-700 bg-slate-950/70 p-4"
+              className="space-y-4 rounded-xl border border-[var(--border)] bg-[#fffefa] p-4 sm:p-5"
             >
-              <div>
-                <p className="text-sm font-semibold text-white">
-                  Workload {index + 1}: {workload.modelName}
-                </p>
-                <p className="text-xs text-slate-400">
-                  {workload.provider} · {workload.task}
-                </p>
+              <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--border)] pb-3">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">
+                    Workload {String(index + 1).padStart(2, "0")}
+                  </p>
+                  <p className="mt-1 font-semibold text-[var(--text)]">
+                    {workload.modelName}
+                  </p>
+                  <p className="mt-1 text-xs text-[var(--muted)]">
+                    {workload.provider} · {workload.task}
+                  </p>
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <label className="space-y-1 text-xs text-slate-400">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <label className="space-y-1.5 text-xs font-medium text-[var(--muted)]">
                   Task
                   <input
                     value={workload.task}
                     onChange={(event) =>
                       updateWorkload(index, "task", event.target.value)
                     }
-                    className="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-sm text-white"
+                    className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 text-sm text-[var(--text)] outline-none transition focus:border-[var(--accent)]"
                   />
                 </label>
 
-                <label className="space-y-1 text-xs text-slate-400">
-                  Quality
+                <label className="space-y-1.5 text-xs font-medium text-[var(--muted)]">
+                  Quality requirement
                   <select
                     value={workload.quality}
                     onChange={(event) =>
                       updateWorkload(index, "quality", event.target.value)
                     }
-                    className="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-sm text-white"
+                    className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 text-sm text-[var(--text)] outline-none transition focus:border-[var(--accent)]"
                   >
                     <option value="Low">Low</option>
                     <option value="Medium">Medium</option>
@@ -233,7 +264,7 @@ export default function AIIntake({ onApply }: AIIntakeProps) {
                   </select>
                 </label>
 
-                <label className="space-y-1 text-xs text-slate-400">
+                <label className="space-y-1.5 text-xs font-medium text-[var(--muted)]">
                   Monthly requests
                   <input
                     type="number"
@@ -242,11 +273,11 @@ export default function AIIntake({ onApply }: AIIntakeProps) {
                     onChange={(event) =>
                       updateWorkload(index, "requests", event.target.value)
                     }
-                    className="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-sm text-white"
+                    className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 text-sm text-[var(--text)] outline-none transition focus:border-[var(--accent)]"
                   />
                 </label>
 
-                <label className="space-y-1 text-xs text-slate-400">
+                <label className="space-y-1.5 text-xs font-medium text-[var(--muted)]">
                   Input tokens per request
                   <input
                     type="number"
@@ -255,11 +286,11 @@ export default function AIIntake({ onApply }: AIIntakeProps) {
                     onChange={(event) =>
                       updateWorkload(index, "inputTokens", event.target.value)
                     }
-                    className="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-sm text-white"
+                    className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 text-sm text-[var(--text)] outline-none transition focus:border-[var(--accent)]"
                   />
                 </label>
 
-                <label className="space-y-1 text-xs text-slate-400">
+                <label className="space-y-1.5 text-xs font-medium text-[var(--muted)] sm:col-span-2">
                   Output tokens per request
                   <input
                     type="number"
@@ -268,28 +299,28 @@ export default function AIIntake({ onApply }: AIIntakeProps) {
                     onChange={(event) =>
                       updateWorkload(index, "outputTokens", event.target.value)
                     }
-                    className="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-sm text-white"
+                    className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 text-sm text-[var(--text)] outline-none transition focus:border-[var(--accent)]"
                   />
                 </label>
               </div>
 
               {workload.inferredFields.length > 0 && (
-                <div className="rounded-lg bg-amber-500/10 p-3">
-                  <p className="text-xs font-semibold text-amber-300">
+                <div className="rounded-lg border border-[#e8d8b9] bg-[#f8f1e4] p-3">
+                  <p className="text-xs font-semibold text-[#87683d]">
                     AI-inferred fields
                   </p>
-                  <p className="mt-1 text-xs text-amber-200/80">
+                  <p className="mt-1 text-xs leading-5 text-[#8b7658]">
                     {workload.inferredFields.join(", ")}
                   </p>
                 </div>
               )}
 
               {workload.assumptions.length > 0 && (
-                <div>
-                  <p className="text-xs font-semibold text-slate-300">
+                <div className="border-t border-[var(--border)] pt-3">
+                  <p className="text-xs font-semibold text-[var(--text)]">
                     Assumptions
                   </p>
-                  <ul className="mt-1 list-disc space-y-1 pl-5 text-xs text-slate-400">
+                  <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-5 text-[var(--muted)]">
                     {workload.assumptions.map((assumption, i) => (
                       <li key={i}>{assumption}</li>
                     ))}
@@ -300,9 +331,11 @@ export default function AIIntake({ onApply }: AIIntakeProps) {
           ))}
 
           {result.notes.length > 0 && (
-            <div className="rounded-lg bg-blue-500/10 p-3">
-              <p className="text-xs font-semibold text-blue-300">AI notes</p>
-              <ul className="mt-1 list-disc space-y-1 pl-5 text-xs text-blue-200/80">
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4">
+              <p className="text-xs font-semibold text-[var(--text)]">
+                Gemini analysis notes
+              </p>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-5 text-[var(--muted)]">
                 {result.notes.map((note, index) => (
                   <li key={index}>{note}</li>
                 ))}
@@ -313,15 +346,15 @@ export default function AIIntake({ onApply }: AIIntakeProps) {
           <button
             type="button"
             onClick={handleApply}
-            className="w-full rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-500"
+            className="w-full rounded-full bg-[var(--green)] px-6 py-3.5 text-sm font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:opacity-90"
           >
-            Apply workload to calculator
+            Apply workload to calculator →
           </button>
 
           {applied && (
             <p
               role="status"
-              className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-300"
+              className="rounded-xl border border-[#cbd9c5] bg-[var(--green-soft)] p-4 text-sm text-[var(--green)]"
             >
               Workload successfully applied! Your calculator has been updated.
             </p>
