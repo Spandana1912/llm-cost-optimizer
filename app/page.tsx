@@ -2,6 +2,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   useEffect,
   useMemo,
@@ -29,7 +30,6 @@ type Workload = {
   routeModelId: string;
 };
 
-// Used to detect hydration without setting state inside an effect.
 const subscribe = () => () => {};
 const getClientSnapshot = () => true;
 const getServerSnapshot = () => false;
@@ -119,19 +119,21 @@ function calculate(
             }
           : undefined,
 
-      downgrade: enabled.downgrade && workload.downgradeShare > 0
-        ? {
-            downgradeShare: workload.downgradeShare / 100,
-            modelId: workload.downgradeModelId,
-          }
-        : undefined,
+      downgrade:
+        enabled.downgrade && workload.downgradeShare > 0
+          ? {
+              downgradeShare: workload.downgradeShare / 100,
+              modelId: workload.downgradeModelId,
+            }
+          : undefined,
 
-      routing: enabled.routing && workload.routeShare > 0
-        ? {
-            routeShare: workload.routeShare / 100,
-            modelId: workload.routeModelId,
-          }
-        : undefined,
+      routing:
+        enabled.routing && workload.routeShare > 0
+          ? {
+              routeShare: workload.routeShare / 100,
+              modelId: workload.routeModelId,
+            }
+          : undefined,
 
       discount: enabled.discount
         ? { discountRate: 0.2 }
@@ -141,6 +143,11 @@ function calculate(
 }
 
 export default function Home() {
+  const router = useRouter();
+
+  const [isSavingReport, setIsSavingReport] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
+
   const hydrated = useSyncExternalStore(
     subscribe,
     getClientSnapshot,
@@ -151,7 +158,6 @@ export default function Home() {
     loadWorkloads
   );
 
-  // Persist workload changes after hydration.
   useEffect(() => {
     if (hydrated) {
       localStorage.setItem(
@@ -190,8 +196,6 @@ export default function Home() {
     );
   };
 
-  // Convert Gemini's validated response into the dashboard's
-  // existing Workload format.
   const applyAIWorkloads = (data: IntakeResponse) => {
     const importedWorkloads: Workload[] = data.workloads.map(
       (item, index) => ({
@@ -337,9 +341,70 @@ export default function Home() {
     };
   }, [workloads]);
 
+  // Save the current calculation and redirect to its public report.
+  const saveAndShareReport = async () => {
+    if (isSavingReport) return;
+
+    setIsSavingReport(true);
+    setReportError(null);
+
+    try {
+      const payload = {
+        workloads: workloads.map((workload) => {
+          const selected = models.find(
+            (model) => model.id === workload.modelId
+          );
+
+          return {
+            task: workload.task.trim() || "Untitled workload",
+            modelId: workload.modelId,
+            modelName: selected?.name ?? workload.modelId,
+            provider: selected?.provider ?? "Unknown provider",
+            requests: Math.round(workload.requests),
+            inputTokens: Math.round(workload.inputTokens),
+            outputTokens: Math.round(workload.outputTokens),
+          };
+        }),
+        baselineCost: results.baseline,
+        optimizedCost: results.optimized,
+        savings: results.savings,
+        savingsPercent: results.savingsPercent,
+      };
+
+      const response = await fetch("/api/reports", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const data: {
+        success?: boolean;
+        url?: string;
+        error?: string;
+      } = await response.json();
+
+      if (!response.ok || !data.success || !data.url) {
+        throw new Error(
+          data.error || "Unable to save your report. Please try again."
+        );
+      }
+
+      router.push(data.url);
+    } catch (error) {
+      setReportError(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong while saving your report."
+      );
+
+      setIsSavingReport(false);
+    }
+  };
+
   const providers = [...new Set(models.map((m) => m.provider))];
 
-  // Keep server and initial hydration markup consistent.
   if (!hydrated) {
     return <main className="app-shell" />;
   }
@@ -375,12 +440,11 @@ export default function Home() {
         </p>
       </section>
 
-      {/* Gemini AI workload intake */}
       <section className="ai-intake-section">
         <AIIntake onApply={applyAIWorkloads} />
       </section>
 
-      <section className="dashboard-grid"  id="calculator">
+      <section className="dashboard-grid" id="calculator">
         <div className="main-column">
           <div className="section-heading">
             <div>
@@ -461,9 +525,7 @@ export default function Home() {
                           key={provider}
                         >
                           {models
-                            .filter(
-                              (m) => m.provider === provider
-                            )
+                            .filter((m) => m.provider === provider)
                             .map((m) => (
                               <option
                                 value={m.id}
@@ -753,6 +815,23 @@ export default function Home() {
               reduction
             </div>
           </div>
+
+          <button
+            className="primary-button"
+            type="button"
+            onClick={saveAndShareReport}
+            disabled={isSavingReport}
+            style={{ width: "100%", marginTop: "12px" }}
+          >
+            {isSavingReport ? "Saving report..." : "Save & Share Report"}
+          </button>
+
+          {reportError && (
+            <div className="insight-box" role="alert">
+              <strong>Report could not be saved</strong>
+              <p>{reportError}</p>
+            </div>
+          )}
 
           {results.savings < 50 && (
             <div className="insight-box">
