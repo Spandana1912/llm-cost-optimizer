@@ -126,6 +126,11 @@ export async function POST(request: NextRequest) {
     if (resendApiKey && fromEmail) {
       try {
         const resend = new Resend(resendApiKey);
+        const appOrigin =
+          process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin;
+        const reportUrl = lead.reportId
+          ? `${appOrigin}/r/${lead.reportId}`
+          : null;
 
         const { error: emailError } = await resend.emails.send({
           from: fromEmail,
@@ -135,6 +140,11 @@ export async function POST(request: NextRequest) {
             <div style="font-family: Arial, sans-serif; line-height: 1.6;">
               <h2>Thank you for your interest in Meterline.</h2>
               <p>We have received your LLM cost optimization inquiry.</p>
+              ${
+                reportUrl
+                  ? `<p>View your saved cost report here: <a href="${reportUrl}">${reportUrl}</a></p>`
+                  : ""
+              }
               <p>Our team will review your information and follow up if appropriate.</p>
               <p>— Meterline</p>
             </div>

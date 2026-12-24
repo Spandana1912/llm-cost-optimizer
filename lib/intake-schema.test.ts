@@ -43,7 +43,7 @@ describe("AI intake response validation", () => {
         requests: 10000,
         inputTokens: 2000,
         outputTokens: 500,
-        quality: "Medium" as const,
+        quality: "good enough is fine" as const,
         repeatedPrefixShare: 70,
         batchShare: 0,
         downgradeShare: 0,

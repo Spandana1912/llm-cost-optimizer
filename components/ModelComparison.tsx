@@ -1,9 +1,15 @@
-import { models } from "@/lib/models";
+import { models, type ModelTier } from "@/lib/models";
 import { monthlyModelCost } from "@/lib/engine";
+
+type QualityRequirement =
+  | "must stay frontier"
+  | "good enough is fine"
+  | "cheapest that works";
 
 type ComparisonWorkload = {
   id: number;
   task: string;
+  quality: QualityRequirement;
   modelId: string;
   requests: number;
   inputTokens: number;
@@ -13,6 +19,33 @@ type ComparisonWorkload = {
 type ModelComparisonProps = {
   workloads: ComparisonWorkload[];
 };
+
+function allowedTiersForQuality(quality: QualityRequirement): ModelTier[] {
+  switch (quality) {
+    case "must stay frontier":
+      return ["Flagship"];
+    case "good enough is fine":
+      return ["Flagship", "Upper Mid-tier", "Mid-tier"];
+    case "cheapest that works":
+    default:
+      return ["Flagship", "Upper Mid-tier", "Mid-tier", "Lower-cost", "Third tier"];
+  }
+}
+
+function getModelReason(
+  modelTier: ModelTier,
+  quality: QualityRequirement,
+  savings: number,
+  isCurrent: boolean
+): string {
+  if (isCurrent) {
+    return `Matches your current selection and satisfies the "${quality}" requirement.`;
+  }
+  if (savings > 0.000001) {
+    return `Fits "${quality}" (${modelTier}) while reducing raw token spend by ${money(savings)}/month.`;
+  }
+  return `Meets the "${quality}" (${modelTier}) tier at $${Math.abs(savings).toFixed(2)}/month ${savings < 0 ? "above" : "matching"} your current model.`;
+}
 
 const money = (value: number) =>
   new Intl.NumberFormat("en-US", {
@@ -36,7 +69,10 @@ export default function ModelComparison({
       workload.outputTokens
     );
 
+    const allowedTiers = allowedTiersForQuality(workload.quality);
+
     const rankedModels = models
+      .filter((model) => allowedTiers.includes(model.tier))
       .map((model) => ({
         ...model,
         estimatedCost: monthlyModelCost(
@@ -141,6 +177,15 @@ export default function ModelComparison({
 
                         <p className="mt-1 text-[10px] text-[#978b80]">
                           {model.provider} · {model.tier}
+                        </p>
+
+                        <p className="mt-1 text-[11px] leading-4 text-[#665a50]">
+                          {getModelReason(
+                            model.tier,
+                            workload.quality,
+                            savings,
+                            isCurrent
+                          )}
                         </p>
                       </div>
                     </div>

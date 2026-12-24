@@ -82,7 +82,10 @@ export default function AIIntake({ onApply }: AIIntakeProps) {
     if (field === "task") {
       workload.task = value;
     } else if (field === "quality") {
-      workload.quality = value as "Low" | "Medium" | "High";
+      workload.quality = value as
+        | "must stay frontier"
+        | "good enough is fine"
+        | "cheapest that works";
     } else {
       const numberValue = Number(value);
 
@@ -258,9 +261,15 @@ export default function AIIntake({ onApply }: AIIntakeProps) {
                     }
                     className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 text-sm text-[var(--text)] outline-none transition focus:border-[var(--accent)]"
                   >
-                    <option value="Low">Low</option>
-                    <option value="Medium">Medium</option>
-                    <option value="High">High</option>
+                    <option value="must stay frontier">
+                      must stay frontier
+                    </option>
+                    <option value="good enough is fine">
+                      good enough is fine
+                    </option>
+                    <option value="cheapest that works">
+                      cheapest that works
+                    </option>
                   </select>
                 </label>
 

@@ -1,15 +1,70 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { models } from "@/lib/models";
+import { supabase } from "@/lib/supabase";
 import {
   intakeRequestSchema,
   intakeResponseSchema,
 } from "@/lib/intake-schema";
 
-
-
 const MAX_REQUESTS_PER_HOUR = 10;
 const MAX_REQUESTS_PER_DAY = 50;
+const MAX_GLOBAL_DAILY_CALLS = Number(process.env.GEMINI_DAILY_CAP) || 100;
+
+let globalDailyFallback = {
+  date: new Date().toISOString().slice(0, 10),
+  count: 0,
+};
+
+async function checkAndIncrementGlobalDailyCap(): Promise<boolean> {
+  const today = new Date().toISOString().slice(0, 10);
+
+  try {
+    const { data: existing, error: selectError } = await supabase
+      .from("daily_usage")
+      .select("call_count")
+      .eq("usage_date", today)
+      .maybeSingle();
+
+    if (selectError) {
+      throw selectError;
+    }
+
+    const currentCount = existing?.call_count ?? 0;
+
+    if (currentCount >= MAX_GLOBAL_DAILY_CALLS) {
+      return false;
+    }
+
+    const { error: upsertError } = await supabase.from("daily_usage").upsert(
+      {
+        usage_date: today,
+        call_count: currentCount + 1,
+      },
+      { onConflict: "usage_date" }
+    );
+
+    if (upsertError) {
+      throw upsertError;
+    }
+
+    return true;
+  } catch (err) {
+    // Fallback to instance-local counter if daily_usage table is not yet provisioned.
+    console.warn("Supabase daily_usage check fell back to memory:", err);
+
+    if (globalDailyFallback.date !== today) {
+      globalDailyFallback = { date: today, count: 0 };
+    }
+
+    if (globalDailyFallback.count >= MAX_GLOBAL_DAILY_CALLS) {
+      return false;
+    }
+
+    globalDailyFallback.count += 1;
+    return true;
+  }
+}
 
 type RateLimitEntry = {
   hourlyCount: number;
@@ -97,6 +152,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const withinGlobalCap = await checkAndIncrementGlobalDailyCap();
+
+    if (!withinGlobalCap) {
+      return NextResponse.json(
+        {
+          error:
+            "Daily AI intake limit reached. Please use the manual workload form.",
+        },
+        { status: 429 }
+      );
+    }
+
     const body: unknown = await request.json();
     const requestValidation = intakeRequestSchema.safeParse(body);
 
@@ -140,26 +207,27 @@ RULES:
 5. All percentage values must be between 0 and 100.
 6. requests, inputTokens and outputTokens must be non-negative integers.
 7. Use one to five workload entries.
-8. Use quality values Low, Medium or High.
-9. If the user does not mention caching, batching, downgrade or routing,
-   use 0 for the corresponding shares.
-10. For downgradeModelId and routeModelId, use a valid available model ID.
+8. For task, choose the closest match from: "Customer support & chat", "Code generation & review", "Summarization & extraction", "Classification & routing", "Complex reasoning & analysis", "Content & copywriting".
+9. Use quality values: "must stay frontier", "good enough is fine", or "cheapest that works".
+10. If the user does not mention caching, batching, downgrade or routing,
+    use 0 for the corresponding shares.
+11. For downgradeModelId and routeModelId, use a valid available model ID.
     If the feature is unused, use the same model ID as the primary model.
-11. Keep assumptions short and explain estimated values.
-12. Do not claim that an estimate was explicitly supplied by the user.
+12. Keep assumptions short and explain estimated values.
+13. Do not claim that an estimate was explicitly supplied by the user.
 
 RETURN THIS JSON STRUCTURE:
 {
   "workloads": [
     {
-      "task": "General purpose",
+      "task": "Customer support & chat",
       "provider": "OpenAI",
       "modelName": "Model display name",
       "modelId": "valid-model-id",
       "requests": 10000,
       "inputTokens": 2000,
       "outputTokens": 500,
-      "quality": "Medium",
+      "quality": "good enough is fine",
       "repeatedPrefixShare": 30,
       "batchShare": 20,
       "downgradeShare": 0,

@@ -9,6 +9,12 @@ export const intakeRequestSchema = z.object({
     .max(3000, "Keep the description under 3,000 characters."),
 });
 
+export const QUALITY_OPTIONS = [
+  "must stay frontier",
+  "good enough is fine",
+  "cheapest that works",
+] as const;
+
 export const suggestedWorkloadSchema = z.object({
   task: z.string().min(1).max(100),
   provider: z.string().min(1).max(50),
@@ -19,7 +25,7 @@ export const suggestedWorkloadSchema = z.object({
   inputTokens: z.number().int().min(0).max(10_000_000),
   outputTokens: z.number().int().min(0).max(10_000_000),
 
-  quality: z.enum(["Low", "Medium", "High"]),
+  quality: z.enum(QUALITY_OPTIONS),
 
   repeatedPrefixShare: z.number().min(0).max(100),
   batchShare: z.number().min(0).max(100),

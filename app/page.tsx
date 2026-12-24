@@ -15,6 +15,20 @@ import AIIntake from "@/components/AIIntake";
 import type { IntakeResponse } from "@/lib/intake-schema";
 import ModelComparison from "@/components/ModelComparison";
 
+const TASK_TYPES = [
+  "Customer support & chat",
+  "Code generation & review",
+  "Summarization & extraction",
+  "Classification & routing",
+  "Complex reasoning & analysis",
+  "Content & copywriting",
+] as const;
+
+type QualityRequirement =
+  | "must stay frontier"
+  | "good enough is fine"
+  | "cheapest that works";
+
 type Workload = {
   id: number;
   modelId: string;
@@ -22,7 +36,7 @@ type Workload = {
   inputTokens: number;
   outputTokens: number;
   task: string;
-  quality: "Low" | "Medium" | "High";
+  quality: QualityRequirement;
   repeatedPrefixShare: number;
   batchShare: number;
   downgradeShare: number;
@@ -35,14 +49,27 @@ const subscribe = () => () => {};
 const getClientSnapshot = () => true;
 const getServerSnapshot = () => false;
 
+function normalizeQuality(value: unknown): QualityRequirement {
+  if (
+    value === "must stay frontier" ||
+    value === "good enough is fine" ||
+    value === "cheapest that works"
+  ) {
+    return value;
+  }
+  if (value === "High") return "must stay frontier";
+  if (value === "Low") return "cheapest that works";
+  return "good enough is fine";
+}
+
 const createWorkload = (id: number): Workload => ({
   id,
   modelId: "gpt-6.3-astra",
   requests: 10000,
   inputTokens: 2000,
   outputTokens: 500,
-  task: "General purpose",
-  quality: "Medium",
+  task: "Customer support & chat",
+  quality: "good enough is fine",
   repeatedPrefixShare: 30,
   batchShare: 20,
   downgradeShare: 20,
@@ -63,7 +90,10 @@ const loadWorkloads = (): Workload[] => {
       const parsed: unknown = JSON.parse(saved);
 
       if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed as Workload[];
+        return (parsed as Workload[]).map((item) => ({
+          ...item,
+          quality: normalizeQuality(item.quality),
+        }));
       }
     }
   } catch {
@@ -148,6 +178,44 @@ export default function Home() {
 
   const [isSavingReport, setIsSavingReport] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
+  const [alertEmail, setAlertEmail] = useState("");
+  const [alertStatus, setAlertStatus] = useState<
+    "idle" | "submitting" | "saved" | "error"
+  >("idle");
+  const [alertMessage, setAlertMessage] = useState("");
+
+  const handlePriceDropSignup = async (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
+    event.preventDefault();
+    if (!alertEmail.trim()) return;
+    setAlertStatus("submitting");
+    setAlertMessage("");
+
+    try {
+      const response = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: alertEmail.trim(),
+          role: "Price drop alert",
+          monthlySpendBand: "Under $100",
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || "Unable to save your email.");
+      }
+      setAlertStatus("saved");
+      setAlertMessage("Subscribed. We will notify you when model prices drop.");
+      setAlertEmail("");
+    } catch (err) {
+      setAlertStatus("error");
+      setAlertMessage(
+        err instanceof Error ? err.message : "Could not save your email."
+      );
+    }
+  };
 
   const hydrated = useSyncExternalStore(
     subscribe,
@@ -594,8 +662,14 @@ export default function Home() {
                   <label className="field">
                     Task / use case
 
-                    <input
-                      value={workload.task}
+                    <select
+                      value={
+                        TASK_TYPES.includes(
+                          workload.task as (typeof TASK_TYPES)[number]
+                        )
+                          ? workload.task
+                          : TASK_TYPES[0]
+                      }
                       onChange={(e) =>
                         updateWorkload(
                           workload.id,
@@ -603,8 +677,13 @@ export default function Home() {
                           e.target.value
                         )
                       }
-                      placeholder="e.g. Customer support"
-                    />
+                    >
+                      {TASK_TYPES.map((taskType) => (
+                        <option key={taskType} value={taskType}>
+                          {taskType}
+                        </option>
+                      ))}
+                    </select>
                   </label>
 
                   <label className="field">
@@ -616,13 +695,19 @@ export default function Home() {
                         updateWorkload(
                           workload.id,
                           "quality",
-                          e.target.value
+                          e.target.value as QualityRequirement
                         )
                       }
                     >
-                      <option>Low</option>
-                      <option>Medium</option>
-                      <option>High</option>
+                      <option value="must stay frontier">
+                        must stay frontier
+                      </option>
+                      <option value="good enough is fine">
+                        good enough is fine
+                      </option>
+                      <option value="cheapest that works">
+                        cheapest that works
+                      </option>
                     </select>
                   </label>
                 </div>
@@ -772,6 +857,10 @@ export default function Home() {
                       </select>
                     </label>
                   </div>
+
+                  <p style={{ marginTop: "10px", fontSize: "12px", color: "#82776d" }}>
+                    Assumed routing split: defaults to 10% routed (and 20% downgraded) because most production workloads contain 10–30% simple or boilerplate prompts that smaller models handle without noticeable quality loss.
+                  </p>
                 </div>
               </article>
             );
@@ -841,6 +930,40 @@ export default function Home() {
                 The current workload may not justify additional
                 optimization complexity.
               </p>
+              <form
+                onSubmit={handlePriceDropSignup}
+                style={{ marginTop: "10px", display: "flex", gap: "8px", flexWrap: "wrap" }}
+              >
+                <input
+                  type="email"
+                  required
+                  value={alertEmail}
+                  onChange={(e) => setAlertEmail(e.target.value)}
+                  placeholder="Tell me when prices drop (email)"
+                  aria-label="Email for price drop alerts"
+                  style={{
+                    flex: "1 1 180px",
+                    padding: "8px 10px",
+                    borderRadius: "8px",
+                    border: "1px solid #ded3c8",
+                    background: "#fffdfa",
+                    fontSize: "12px",
+                  }}
+                />
+                <button
+                  type="submit"
+                  className="primary-button"
+                  disabled={alertStatus === "submitting"}
+                  style={{ padding: "8px 12px", fontSize: "12px" }}
+                >
+                  {alertStatus === "submitting" ? "Saving..." : "Notify me"}
+                </button>
+              </form>
+              {alertMessage && (
+                <p style={{ marginTop: "6px", fontSize: "12px", color: alertStatus === "error" ? "#a56d55" : "#4a6b48" }}>
+                  {alertMessage}
+                </p>
+              )}
             </div>
           )}
 
@@ -920,9 +1043,7 @@ export default function Home() {
             })}
 
             <small className="chart-footnote">
-              Stages are cumulative. Actual savings depend on
-              workload behavior, provider eligibility, and
-              implementation.
+              Order of levers: (1) Prompt caching &rarr; (2) Batch processing &rarr; (3) Model downgrade &rarr; (4) Smart routing &rarr; (5) 20% volume discount. Caching and batching reduce cost on your primary model first before traffic is shifted to cheaper models, and downgrade/routing shares never overlap.
             </small>
           </div>
         </aside>
